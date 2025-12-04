@@ -1,0 +1,27 @@
+#!/bin/sh
+
+zmodule Aloxaf/fzf-tab
+zmodule jeffreytse/zsh-vi-mode
+
+zmodule zsh-users/zsh-completions --fpath src
+
+zmodule zsh-users/zsh-syntax-highlighting
+zmodule zsh-users/zsh-autosuggestions
+# zmodule sindresorhus/pure --source async.zsh --source pure.zsh
+
+case "$(uname -s)" in
+
+Darwin)
+	# echo 'Mac OS X'
+	zmodule sukkaw/zsh-proxy
+	;;
+
+Linux) ;;
+
+CYGWIN* | MINGW32* | MSYS* | MINGW*)
+	# echo 'MS Windows'
+	;;
+*)
+	# echo 'Other OS'
+	;;
+esac
