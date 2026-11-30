@@ -12,8 +12,24 @@ precmd_vcs_info() { vcs_info }
 keep_current_path() {
   printf "\e]9;9;%s\e\\" "$(wslpath -w "$PWD")"
 }
+# 定义设置三级标题的函数
+set_three_level_title() {
+    local current_path="$PWD"
+
+    # 使用 Zsh 的修饰符 :h 来获取上级目录，:t 来获取末尾名称
+    local current_name="${current_path:t}"
+    local parent_name="${current_path:h:t}"
+    local grand_name="${current_path:h:h:t}"
+
+    # 拼接三级名称
+    local title="${grand_name}/${parent_name}/${current_name}"
+
+    # 发送 OSC 序列修改标题
+    print -Pn "\e]0;${title}\a"
+}
 precmd_functions+=( precmd_vcs_info )
 precmd_functions+=( keep_current_path )
+precmd_functions+=( set_three_level_title )
 setopt prompt_subst
 
 # add a function to check for untracked files in the directory.
