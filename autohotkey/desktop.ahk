@@ -274,31 +274,35 @@ CycleWindow(direction) {
     updateGlobalVariables()
     now := A_TickCount
 
-    ; Fresh snapshot of the windows on the current desktop, z-order
-    ; (foremost / most-recently-used first).
+    ; Fresh snapshot of the windows on the current desktop that actually behave
+    ; like app windows (i.e. would appear in the taskbar / Alt+Tab). This skips
+    ; hidden / tray-only / tool / owned-popup windows so they don't pollute the
+    ; Win+J/K cycle.
     WinGet winIDList, list
     fresh := []
     Loop % winIDList {
         windowID := % winIDList%A_Index%
-        windowIsOnDesktop := DllCall(IsWindowOnDesktopNumberProc, UInt, windowID, UInt, CurrentDesktop - 1)
-        if (windowIsOnDesktop == 1) {
-            WinGetTitle title, ahk_id %windowID%
-            if (title != "")
-                fresh.Push(windowID)
-        }
+        if (DllCall(IsWindowOnDesktopNumberProc, UInt, windowID, UInt, CurrentDesktop - 1) != 1)
+            continue
+        WinGetTitle title, ahk_id %windowID%
+        if (title == "")
+            continue
+        if (!IsTaskbarAppWindow(windowID))
+            continue
+        fresh.Push(windowID)
     }
 
     if (fresh.Length() <= 1)
         return
 
-    ; Decide whether to start a NEW cycle session (freeze a fresh order) or
-    ; keep continuing the current one.
-    ;
-    ; The order MUST stay frozen across consecutive presses. If it were rebuilt
-    ; every press, the window we just activated would jump to the front of the
-    ; list, and advancing "front -> second" would only ping-pong between the two
-    ; most-recent windows -- every other window (a third window, or both windows
-    ; of the same app alongside another app) would never be reached.
+    ; Order the windows by a stable, deterministic key (process name, then
+    ; window title) so the cycle order never depends on z-order/MRU and never
+    ; jumps around as different windows get activated.
+    fresh := SortWindowsStable(fresh)
+
+    ; Decide whether to start a NEW cycle session (freeze this order) or keep
+    ; continuing the current one. Freezing keeps the order rock-steady for a
+    ; burst even if a window's title changes (e.g. browsers) mid-session.
     newSession := (now - cycleTick > 2000) || (cycleWindowIDs.Length() != fresh.Length()) || (cyclePos >= cycleWindowIDs.Length()) || (cycleWindowIDs.Length() == 0)
 
     ; Restart if the window we are positioned on disappeared.
@@ -322,13 +326,11 @@ CycleWindow(direction) {
         WinGet activeID, ID, A
         cyclePos := IndexOf(cycleWindowIDs, activeID)
         if (cyclePos < 0) {
-            ; Foreground window isn't in the list (empty title / not found).
-            if (activeID AND WinExist("ahk_id " . activeID)) {
-                cycleWindowIDs.InsertAt(1, activeID)
-                cyclePos := 0
-            } else {
-                cyclePos := 0
-            }
+            ; The foreground window isn't one of the app windows in the list
+            ; (desktop, taskbar, start menu, a tray popup, ...). Do NOT push it
+            ; back into the cycle; just start from the top so the next advance
+            ; lands on cycleWindowIDs[0], the most-recent app window.
+            cyclePos := -1
         }
         cycleTick := now
     }
@@ -360,6 +362,71 @@ IndexOf(arr, value) {
             return A_Index - 1
     }
     return -1
+}
+
+; Returns a new array of the given window handles, sorted into a stable,
+; deterministic order by process name then window title (both lower-cased).
+SortWindowsStable(arr) {
+    buf := ""
+    Loop % arr.Length() {
+        h := arr[A_Index]
+        WinGet, pname, ProcessName, ahk_id %h%
+        WinGetTitle, ttl, ahk_id %h%
+        ; Sanitize so each record stays "pname<TAB>title<TAB>hwnd".
+        pname := StrReplace(pname, A_Tab, " ")
+        pname := StrReplace(pname, "`r", " ")
+        pname := StrReplace(pname, "`n", " ")
+        ttl := StrReplace(ttl, A_Tab, " ")
+        ttl := StrReplace(ttl, "`r", " ")
+        ttl := StrReplace(ttl, "`n", " ")
+        StringLower, pname, pname
+        StringLower, ttl, ttl
+        buf := buf . pname . A_Tab . ttl . A_Tab . h . "`n"
+    }
+    Sort, buf
+    out := []
+    Loop, Parse, buf, `n
+    {
+        if (A_LoopField = "")
+            continue
+        StringSplit, f, A_LoopField, %A_Tab%
+        if (f0 < 3 || f3 = "")
+            continue
+        out.Push(f3)
+    }
+    return out
+}
+
+; Returns true if `hwnd` behaves like an application window that would get a
+; taskbar button (and show up in Alt+Tab). Excludes hidden windows, tool windows,
+; owned popups and DWM-cloaked windows, which is what keeps tray-only / helper
+; windows out of the Win+J/K cycle.
+IsTaskbarAppWindow(hwnd) {
+    ; Must be visible (tray-"minimized" / hidden apps lose WS_VISIBLE).
+    WinGet, style, Style, ahk_id %hwnd%
+    if (!(style & 0x10000000))                       ; WS_VISIBLE
+        return false
+
+    WinGet, exStyle, ExStyle, ahk_id %hwnd%
+
+    ; WS_EX_APPWINDOW forces a taskbar button; otherwise a tool window is excluded.
+    if ((exStyle & 0x80) && !(exStyle & 0x40000))    ; WS_EX_TOOLWINDOW and not WS_EX_APPWINDOW
+        return false
+
+    ; A window with an owner but without WS_EX_APPWINDOW gets no taskbar button.
+    if (!(exStyle & 0x40000)) {                       ; not WS_EX_APPWINDOW
+        owner := DllCall("GetWindow", "Ptr", hwnd, "UInt", 4, "Ptr")   ; GW_OWNER
+        if (owner)
+            return false
+    }
+
+    ; Exclude DWM-cloaked windows (suspended UWP, other virtual desktop, ...).
+    cloaked := 0
+    DllCall("dwmapi\DwmGetWindowAttribute", "Ptr", hwnd, "Int", 14, "Int*", cloaked, "Int", 4)   ; DWMWA_CLOAKED
+    if (cloaked)
+        return false
+
+    return true
 }
 
 ; Win+Q 关闭当前窗口（等同于点右上角 ×）
