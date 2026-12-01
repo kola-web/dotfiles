@@ -85,11 +85,5 @@ bindings = [
 
   # { chars = "\u0000", key = "Space", mods = "Control" },
 
-  { chars = "\u001B[59;5u", key = "Semicolon", mods = "Control" },
-  { chars = "\u001B[45;5u", key = "Minus", mods = "Control" },
-  { key = "Comma", mods = "Command", command = { args = [
-    "-c",
-    "open ~/.config/alacritty/alacritty.yml",
-  ], program = "sh" } },
   # { key = "T", mods = "Command | Shift", action = "CreateNewTab" },
 ]
