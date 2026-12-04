@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env zsh
 
 # XDG
 export XDG_CONFIG_HOME="$HOME/.config"
@@ -78,6 +78,5 @@ export FZF_ALT_C_OPTS="--preview 'tree -C {} | head -n 10'"
 
 export NEOVIDE_FRAME='none'
 
-# starship.toml
-export STARSHIP_CONFIG=$XDG_CONFIG_HOME/zsh/startship.toml
+# starship 默认读取 $XDG_CONFIG_HOME/starship.toml，无需 STARSHIP_CONFIG
 # . "$HOME/.cargo/env"

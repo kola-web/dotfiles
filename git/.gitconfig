@@ -2,6 +2,10 @@
 [includeIf "gitdir:/home/kola-wsl/"]
   path = ~/.gitconfig-wsl
 
+# 机器私有配置（凭据、私有源、邮箱等），不纳入版本管理
+[include]
+  path = ~/.gitconfig.local
+
 [user]
 	name = kola-web
 	email = l15567540858@gmail.com
@@ -49,12 +53,6 @@
 	added = green bold
 	changed = yellow bold
 	untracked = red bold
-[sendemail]
-	smtpencryption = tls
-	smtpserver = smtp.gmail.com
-	smtpuser = pavan.sss1991@gmail.com
-	smtppass = password
-	smtpserverport = 587
 [web]
 	browser = google-chrome
 [instaweb]

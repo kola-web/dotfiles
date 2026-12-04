@@ -7,15 +7,23 @@
 # Profile.ps1 - Scott McKendry
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-. "$HOME\api-key.ps1"
+if (Test-Path -LiteralPath "$HOME\api-key.ps1") {
+  . "$HOME\api-key.ps1"
+}
 
 # set PowerShell to UTF-8
 [console]::InputEncoding = [console]::OutputEncoding = New-Object System.Text.UTF8Encoding
 
-$env:STARSHIP_CONFIG = "$HOME\dotfiles\windows\starship.toml"
+# starship 读取默认路径 ~/.config/starship.toml（由 starship 包链接）
+# 若该链接还没建起来（未开开发者模式），回退到仓库内的同一份配置
+if (-not (Test-Path -LiteralPath "$HOME\.config\starship.toml")) {
+  $linkTarget = (Get-Item -LiteralPath $PROFILE -Force -ErrorAction SilentlyContinue).LinkTarget
+  $repoRoot = if ($linkTarget) { Split-Path -Parent (Split-Path -Parent $linkTarget) } else { Join-Path $HOME 'dotfiles' }
+  $fallback = Join-Path $repoRoot 'starship\.config\starship.toml'
+  if (Test-Path -LiteralPath $fallback) { $env:STARSHIP_CONFIG = $fallback }
+}
+
 $env:YAZI_FILE_ONE = "C:\Program Files\Git\usr\bin\file.exe"
-$env:HTTP_PROXY = "http://127.0.0.1:7897"
-$env:HTTPS_PROXY = "http://127.0.0.1:7897"
 $env:SVN_LOG_ENCODING = "utf-8"
 $env:CARAPACE_BRIDGES = 'zsh,fish,bash,inshellisense' # optional
 $env:EDITOR = "nvim"
@@ -29,12 +37,27 @@ Set-Alias -Name open  -Value explorer
 Set-Alias -Name ls    -Value Invoke-Eza
 Set-Alias -Name qc -Value Run-QwenCode
 
-function Run-QwenCode
+# 代理开关（按需开启，不再全局写死环境变量）
+function proxy-on
+{
+  $env:HTTP_PROXY = "http://127.0.0.1:7897"
+  $env:HTTPS_PROXY = "http://127.0.0.1:7897"
+}
+
+function proxy-off
 {
   $env:HTTP_PROXY = ""
   $env:HTTPS_PROXY = ""
-  qwen @args
 }
+
+function Run-QwenCode
+{
+  proxy-off
+  qwen @args
+  proxy-on
+}
+
+proxy-on
 
 # Utilities
 function nvim_hosts

@@ -1,0 +1,25 @@
+* text=auto eol=lf
+
+# Windows-native tooling keeps CRLF
+*.ps1   text eol=crlf
+*.psm1  text eol=crlf
+*.psd1  text eol=crlf
+*.ahk   text eol=crlf
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+*.snippet text eol=crlf
+
+# binaries
+*.ttf   binary
+*.otf   binary
+*.dll   binary
+*.exe   binary
+*.png   binary
+*.jpg   binary
+*.ico   binary
+*.zip   binary
+
+# keep line endings stable for vendored submodules
+alacritty/** linguist-vendored
+sketchybar/** linguist-vendored
+ranger/.config/ranger/plugins/** linguist-vendored

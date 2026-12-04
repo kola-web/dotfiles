@@ -1,28 +1,44 @@
+# OS
 .DS_Store
+Thumbs.db
+desktop.ini
 
-tmux/.tmux/resurrect
-.zsh_history
+# secrets / machine-local
+api-key.ps1
+*.local.conf
 
+# --- runtime state, never commit ---
+
+# zsh
 zsh/.config/zsh/.zsh_history
-zsh/.config/zsh/.zim
-zsh/.config/zsh/.zcompdump.zwc
 zsh/.config/zsh/.zhistory
-zsh/.config/zsh/.zhistory
-
-alacritty/.config/alacritty/catppuccin
-
-tmux/.tmux/plugins/tmux-resurrect
-tmux/.tmux/plugins/tmux-fzf-url
-tmux/.tmux/plugins/tmux-copycat
-tmux/.tmux/plugins/tmux-continuum
-tmux/.tmux/plugins/tmux
-tmux/.tmux/plugins/extrakto
-zsh/.config/zsh/.zsh_sessions/835DF63F-D927-444E-9A9D-42213054A04F.session
-tmux/.tmux/plugins
-tmux/.config/tmux/plugins
-lazygit/.config/lazygit/state.yml
-
-nushell/.config/nushell/history.txt
-tmux/.config/tmux/resurrect
 zsh/.config/zsh/.zcompdump*
-/lazygit/.config/lazygit/github_pull_requests.json
+zsh/.config/zsh/.zsh_sessions/
+zsh/.config/zsh/.zim/
+
+# nushell
+nushell/.config/nushell/history.txt
+
+# tmux (plugins + resurrect state)
+tmux/**/plugins/
+tmux/.tmux/
+tmux/**/resurrect/
+
+# lazygit
+lazygit/.config/lazygit/state.yml
+lazygit/.config/lazygit/github_pull_requests.json
+
+# alacritty theme checkout
+alacritty/.config/alacritty/catppuccin
+alacritty/.config/alacritty/alacritty
+
+# glzr / zebar: WebView2 cache, ~47MB, regenerated at runtime
+glzr/zebar/tmp-*/
+glzr/zebar/node_modules/
+glzr/zebar/*/node_modules/
+glzr/zebar/*/dist/
+
+# windows helper output
+windows/winget-pkgs.json.bak-*
+windows/wingetList.txt
+windows/settings_*.ptb
