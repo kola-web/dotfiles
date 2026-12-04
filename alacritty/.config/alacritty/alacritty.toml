@@ -17,7 +17,7 @@ style = { shape = 'Beam', blinking = 'On' }
 [window]
 decorations = "none"
 opacity = 1
-padding = { x = 10, y = 10 }
+padding = { x = 0, y = 0 }
 blur = false
 startup_mode = "Maximized"
 

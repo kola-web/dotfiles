@@ -17,7 +17,6 @@ $env:YAZI_FILE_ONE = "C:\Program Files\Git\usr\bin\file.exe"
 $env:HTTP_PROXY = "http://127.0.0.1:7897"
 $env:HTTPS_PROXY = "http://127.0.0.1:7897"
 $env:SVN_LOG_ENCODING = "utf-8"
-$env:VOLTA_FEATURE_PNPM = 1
 $env:CARAPACE_BRIDGES = 'zsh,fish,bash,inshellisense' # optional
 $env:EDITOR = "nvim"
 
@@ -111,6 +110,13 @@ function Invoke-Starship-PreCommand
   {
     $prompt += "$([char]27)]9;9;`"$($loc.ProviderPath)`"$([char]27)\"
   }
+  # 兼容zellij
+  $p = $executionContext.SessionState.Path.CurrentLocation
+  if ($p.Provider.Name -eq "FileSystem")
+  {
+    [System.Environment]::CurrentDirectory = $p.ProviderPath
+  }
+
   $host.ui.Write($prompt)
 }
 
@@ -171,3 +177,10 @@ Import-Module -Name Microsoft.WinGet.CommandNotFound
 
 
 
+
+# >>> mise >>>
+if (Get-Command mise -ErrorAction SilentlyContinue)
+{
+  Invoke-Expression (& mise activate pwsh | Out-String)
+}
+# <<< mise <<<
