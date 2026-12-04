@@ -44,7 +44,26 @@ cd ~/dotfiles
 - 目标已存在且是旧链接 → 重建
 - 目标已存在且是真实文件/目录 → 改名备份为 `*.bak-<时间戳>`，**不会删除**
 - 源不存在 → 跳过并告警
-- 生成前先探测符号链接权限，没有权限就不动已有的文件链接（避免把能用的链接删掉再建失败）
+- 生成前先探测能否创建链接，不能就不动已有的旧链接（避免先删后建失败）
+- 判定以「结果是否存在链接」为准，不依赖 cmdlet 的返回值
+
+## Windows Terminal
+
+`windowsterminal/settings.json` 链接到
+`%LOCALAPPDATA%\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json`（Store 版）。
+
+注意：在 WT 界面里改设置并保存时，它会把 settings.json 重写成普通文件，顶掉符号链接。
+这时在 PowerShell 里跑一次：
+
+```powershell
+wt-sync
+```
+
+它会把当前设置复制回 `windowsterminal/settings.json`、重建链接；建不成链接会自动还原原文件，不会丢配置。
+改完记得 `git commit`。
+
+非 Store 版路径是 `%LOCALAPPDATA%\Microsoft\Windows Terminal\settings.json`，
+在 `windows/link.ps1` 里取消对应注释即可。
 
 ## 依赖的外部文件（不入库）
 
@@ -60,7 +79,7 @@ cd ~/dotfiles
 | 位置 | 说明 |
 |---|---|
 | `starship/.config/starship.toml` | 双端**共用**的 starship 主题，放在默认路径，不设 `STARSHIP_CONFIG` |
-| `windows/starship.toml` | 已移走，勿再新增 |
+| `windowsterminal/settings.json` | Windows Terminal 设置；界面改完用 `wt-sync` 收回仓库 |
 | `windows/winget-pkgs.json` | Windows 软件清单，`winget import` 用；不要提交 `.bak-*` 和 `wingetList.txt` |
 
 ## 子模块

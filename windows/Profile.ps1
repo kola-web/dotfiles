@@ -14,12 +14,16 @@ if (Test-Path -LiteralPath "$HOME\api-key.ps1") {
 # set PowerShell to UTF-8
 [console]::InputEncoding = [console]::OutputEncoding = New-Object System.Text.UTF8Encoding
 
+# dotfiles 仓库根目录：优先跟随 $PROFILE 的符号链接，未链接时按默认位置推断
+$DotfilesRoot = $(
+  $linkTarget = (Get-Item -LiteralPath $PROFILE -Force -ErrorAction SilentlyContinue).LinkTarget
+  if ($linkTarget) { Split-Path -Parent (Split-Path -Parent $linkTarget) } else { Join-Path $HOME 'dotfiles' }
+)
+
 # starship 读取默认路径 ~/.config/starship.toml（由 starship 包链接）
 # 若该链接还没建起来（未开开发者模式），回退到仓库内的同一份配置
 if (-not (Test-Path -LiteralPath "$HOME\.config\starship.toml")) {
-  $linkTarget = (Get-Item -LiteralPath $PROFILE -Force -ErrorAction SilentlyContinue).LinkTarget
-  $repoRoot = if ($linkTarget) { Split-Path -Parent (Split-Path -Parent $linkTarget) } else { Join-Path $HOME 'dotfiles' }
-  $fallback = Join-Path $repoRoot 'starship\.config\starship.toml'
+  $fallback = Join-Path $DotfilesRoot 'starship\.config\starship.toml'
   if (Test-Path -LiteralPath $fallback) { $env:STARSHIP_CONFIG = $fallback }
 }
 
@@ -63,6 +67,43 @@ proxy-on
 function nvim_hosts
 {
   nvim "C:\Windows\System32\drivers\etc\hosts"
+}
+
+# Windows Terminal 在 UI 里保存设置会把 settings.json 重写成真实文件，
+# 顶掉指向仓库的符号链接。wt-sync 把改动收回仓库并重建链接。
+function wt-sync
+{
+  $wt = "$env:LOCALAPPDATA\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"
+  $src = Join-Path $DotfilesRoot 'windowsterminal\settings.json'
+
+  if (-not (Test-Path -LiteralPath $wt)) {
+    Write-Warning "找不到 Windows Terminal 设置：$wt"
+    return
+  }
+
+  $item = Get-Item -LiteralPath $wt -Force
+  if ($item.LinkType -eq 'SymbolicLink') {
+    Write-Host "settings.json 仍是符号链接，无需同步。"
+    return
+  }
+
+  $backup = "$wt.bak-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+  Copy-Item -LiteralPath $wt -Destination $backup -Force
+  Copy-Item -LiteralPath $wt -Destination $src -Force
+
+  # 先删再建；建不成就从备份还原，绝不把设置搞丢
+  Remove-Item -LiteralPath $wt -Force
+  New-Item -ItemType SymbolicLink -Path $wt -Target $src -ErrorAction SilentlyContinue | Out-Null
+
+  if ((Get-Item -LiteralPath $wt -Force -ErrorAction SilentlyContinue).LinkType -eq 'SymbolicLink') {
+    Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue
+    Write-Host "已同步到 $src 并恢复链接。"
+  }
+  else {
+    Copy-Item -LiteralPath $backup -Destination $wt -Force
+    Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue
+    Write-Warning "无法创建符号链接，已还原原文件。请开启开发者模式后重试。"
+  }
 }
 
 function which ($command)

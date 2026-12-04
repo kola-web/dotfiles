@@ -32,22 +32,41 @@ $links = [ordered]@{
   "$HOME\AppData\Roaming\nushell"                              = 'nushell\.config\nushell'
   "$HOME\AppData\Roaming\Zellij"                               = 'zellij\.config\zellij'
 
-  # "$HOME\AppData\Local\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json" = 'windowsterminal\settings.json'
+  # Windows Terminal（Store 版）。WT 保存设置时会重写该文件，可能顶掉符号链接，
+  # 用 Profile 里的 wt-sync 把改动收回仓库并重建链接。
+  "$HOME\AppData\Local\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json" = 'windowsterminal\settings.json'
+  # 非 Store 版路径不同，需要时取消注释：
+  # "$HOME\AppData\Local\Microsoft\Windows Terminal\settings.json" = 'windowsterminal\settings.json'
 }
 
 $failed = @()
 
-# 预检：没有开发者模式/管理员权限时，文件级符号链接会失败。
-# 先探测一次，失败则完全不动已有的文件链接，避免把能用的链接删掉。
-$canSymlinkFile = $true
-try {
-  $probe = Join-Path $env:TEMP ("dotfiles-probe-" + [guid]::NewGuid().ToString('N'))
-  New-Item -ItemType SymbolicLink -Path $probe -Target $repo -ErrorAction Stop | Out-Null
-  Remove-Item -LiteralPath $probe -Force
+# 创建链接的真实判定：某些环境下 New-Item/mklink 会抛出「参数错误」，
+# 但链接其实已经建成。因此一律以「创建后是否存在且是链接」为准。
+function New-LinkQuietly {
+  param([string]$Path, [string]$Target, [bool]$IsDir)
+
+  # 结果以「是否真的建成链接」为准：部分环境下 cmdlet 会返回错误但链接已创建
+  try {
+    if ($IsDir) {
+      New-Item -ItemType Junction -Path $Path -Target $Target -ErrorAction Stop | Out-Null
+    }
+    else {
+      New-Item -ItemType SymbolicLink -Path $Path -Target $Target -ErrorAction Stop | Out-Null
+    }
+  }
+  catch {
+    # 忽略：下面统一校验结果
+  }
+
+  if (-not (Test-Path -LiteralPath $Path)) { return $false }
+  return [bool](Get-Item -LiteralPath $Path -Force).LinkType
 }
-catch {
-  $canSymlinkFile = $false
-}
+
+# 预检：先确认能否创建链接，避免把能用的旧链接删掉再建失败
+$probeDir = Join-Path $env:TEMP ("dotfiles-probe-" + [guid]::NewGuid().ToString('N'))
+$canSymlink = New-LinkQuietly -Path $probeDir -Target $repo -IsDir $true
+if (Test-Path -LiteralPath $probeDir) { Remove-Item -LiteralPath $probeDir -Force -ErrorAction SilentlyContinue }
 
 foreach ($kv in $links.GetEnumerator()) {
   $dst = $kv.Key
@@ -61,8 +80,8 @@ foreach ($kv in $links.GetEnumerator()) {
 
   $srcIsDir = (Get-Item -LiteralPath $src -Force).PSIsContainer
 
-  if (-not $srcIsDir -and -not $canSymlinkFile) {
-    Write-Warning "跳过（需要开发者模式才能创建文件链接）：$dst"
+  if (-not $canSymlink) {
+    Write-Warning "跳过（当前无法创建链接）：$dst"
     $failed += $dst
     continue
   }
@@ -86,17 +105,11 @@ foreach ($kv in $links.GetEnumerator()) {
     New-Item -ItemType Directory -Path $parent -Force | Out-Null
   }
 
-  try {
-    if ($srcIsDir) {
-      New-Item -ItemType Junction -Path $dst -Target $src | Out-Null
-    }
-    else {
-      New-Item -ItemType SymbolicLink -Path $dst -Target $src | Out-Null
-    }
+  if (New-LinkQuietly -Path $dst -Target $src -IsDir $srcIsDir) {
     Write-Host "链接：$dst -> $src"
   }
-  catch {
-    Write-Warning "失败：$dst ($($_.Exception.Message))"
+  else {
+    Write-Warning "失败：$dst"
     $failed += $dst
   }
 }
