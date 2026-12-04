@@ -32,9 +32,6 @@ $links = [ordered]@{
   "$HOME\AppData\Roaming\nushell"                              = 'nushell\.config\nushell'
   "$HOME\AppData\Roaming\Zellij"                               = 'zellij\.config\zellij'
 
-  # 窗口管理器 / 状态栏
-  "$HOME\.glzr"                                                = 'glzr'
-
   # "$HOME\AppData\Local\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json" = 'windowsterminal\settings.json'
 }
 

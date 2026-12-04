@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# macOS / Linux: 用 stow 按白名单链接，避免把 windows/fonts 等辅助目录撒进 $HOME
+# macOS / Linux: 用 stow 按白名单链接，避免把 windows 等辅助目录撒进 $HOME
 # 用法: ./bootstrap-macos.sh [-n|--dry-run] [-D|--delete]
 set -euo pipefail
 
@@ -38,6 +38,5 @@ done
 echo "链接: ${existing[*]}"
 stow ${DRY} ${DELETE} -t "$HOME" "${existing[@]}"
 
-# 字体/Windows 专属包不参与 stow：
-#   fonts      -> brew install --cask font-xxx
-#   windows/autohotkey/glzr/kanata/winMerge/vscode -> windows.ps1
+# fonts / glzr 已移除；Windows 专属包不参与 stow：
+#   windows/autohotkey/kanata/winMerge/vscode -> windows.ps1

@@ -23,8 +23,8 @@ cd ~/dotfiles
 ./bootstrap-macos.sh -D     # 全部取消链接
 ```
 
-不要把 `stow */` 当默认做法：`fonts`、`windows`、`autohotkey`、`vscode`、`winMerge`
-这些包的顶层是普通文件，`stow */` 会把 `link.ps1`、`install.sh` 之类直接撒到 `$HOME`。
+不要把 `stow */` 当默认做法：`windows`、`autohotkey`、`vscode`、`winMerge`
+这些包的顶层是普通文件，`stow */` 会把 `link.ps1` 之类直接撒到 `$HOME`。
 `bootstrap-macos.sh` 用的是显式白名单，并且只在 macOS 上链接 `yabai/skhd/sketchybar/karabiner`。
 
 单独链接某一个包仍然可以：`stow -t ~ zsh`。
@@ -61,9 +61,7 @@ cd ~/dotfiles
 |---|---|
 | `starship/.config/starship.toml` | 双端**共用**的 starship 主题，放在默认路径，不设 `STARSHIP_CONFIG` |
 | `windows/starship.toml` | 已移走，勿再新增 |
-| `fonts/` | 二进制字体，不入 stow，用 `brew install --cask font-xxx` / winget 管理 |
 | `windows/winget-pkgs.json` | Windows 软件清单，`winget import` 用；不要提交 `.bak-*` 和 `wingetList.txt` |
-| `glzr/zebar/tmp-*` | Zebar 的 WebView2 运行时缓存，已忽略，不要提交 |
 
 ## 子模块
 
